@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Fakeble: the best local approximation of a Fable/Fusion-style panel using
+# subscription-backed Pi, Claude Code, Codex, Salon, and tmux.
+
+if [[ -n "${ANTHROPIC_API_KEY:-}" ]]; then
+  unset ANTHROPIC_API_KEY
+fi
+
+if [[ -n "${OPENAI_API_KEY:-}" ]]; then
+  unset OPENAI_API_KEY
+fi
+
+if [[ -z "${TERM:-}" || "${TERM:-}" == "dumb" ]]; then
+  export TERM=xterm-256color
+fi
+
+FAKEBLE_HOME="${FAKEBLE_HOME:-$HOME/.local/share/fakeble}"
+SALON_DIR="${FAKEBLE_SALON_DIR:-$FAKEBLE_HOME/salon}"
+SALON_BIN="$SALON_DIR/bin/salon"
+
+if [[ -z "${SALON_PI_BIN:-}" ]] && command -v pi >/dev/null 2>&1; then
+  export SALON_PI_BIN="$(command -v pi)"
+fi
+
+if [[ ! -x "$SALON_BIN" ]]; then
+  echo "fakeble: Salon is not installed at $SALON_BIN" >&2
+  echo "fakeble: run 'npm run install:local -- --yes' from the Fakeble repo." >&2
+  exit 127
+fi
+
+exec "$SALON_BIN" "$@"
+

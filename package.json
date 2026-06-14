@@ -1,0 +1,20 @@
+{
+  "name": "fakeble",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local subscription-backed approximation of a Fable/Fusion agent panel.",
+  "type": "module",
+  "bin": {
+    "fakeble": "./bin/fakeble"
+  },
+  "scripts": {
+    "doctor": "node scripts/doctor.mjs",
+    "install:local": "node scripts/install.mjs",
+    "patch:check": "node scripts/patch-check.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
+

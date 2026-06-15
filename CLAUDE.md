@@ -5,19 +5,19 @@ When a user points you at this repo, help them get to a working `fakeble` comman
 Run:
 
 ```bash
-npm run doctor
+fakeble doctor
 ```
 
 If it is incomplete, run:
 
 ```bash
-npm run install:local -- --yes
+./bin/fakeble install --yes
 ```
 
 Then run:
 
 ```bash
-npm run doctor
+fakeble doctor
 ```
 
 Stop at human-owned auth boundaries. You may tell the user to run `claude`, `codex`, or `pi --list-models openai-codex`, but you cannot complete browser login, passkeys, or MFA for them.
@@ -42,3 +42,4 @@ Also teach:
 - reattach: `tmux attach -t salon-SESSION`
 - kill a stuck session: `tmux kill-session -t salon-SESSION`
 
+If you start a panel for the user, keep supervising it until final synthesis, final review, or a real human-owned blocker. Check the tmux panes every 30-60 seconds, make sure each guest actually answered, send `Enter` to a Codex pane stuck on `[Pasted Content ...]`, and prompt the host forward when it is waiting after guests have responded.

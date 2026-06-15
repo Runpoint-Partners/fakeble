@@ -116,7 +116,7 @@ function checkSalonPatch() {
 function checkFakebleCommand() {
   const path = commandPath("fakeble");
   if (!path) {
-    warn("fakeble command", "not on PATH; run npm run install:local -- --yes");
+    warn("fakeble command", "not on PATH; run ./bin/fakeble install --yes");
     return;
   }
 
@@ -188,7 +188,7 @@ function checkCodexNotifyHook() {
   } else if (content.includes("agent-response.sh")) {
     warn("codex notify hook", "Salon hook is configured directly; reinstall Fakeble to preserve other notify hooks");
   } else {
-    warn("codex notify hook", "Fakeble hook is not configured yet; run npm run install:local -- --yes");
+    warn("codex notify hook", "Fakeble hook is not configured yet; run fakeble install --yes");
   }
 }
 
@@ -203,7 +203,7 @@ function checkClaudeHooks() {
   if (content.includes(join(salonDir, "hooks", "agent-response.sh"))) {
     pass("claude hooks", "Salon response hook is configured");
   } else {
-    warn("claude hooks", "Salon response hook is not configured yet; run npm run install:local -- --yes");
+    warn("claude hooks", "Salon response hook is not configured yet; run fakeble install --yes");
   }
 }
 

@@ -7,12 +7,32 @@ Fakeble is a local approximation of a Fable/Fusion-style panel. It uses Pi as th
 ## First Moves
 
 1. Read `README.md`, `docs/SETUP.md`, `docs/USAGE.md`, and `docs/TROUBLESHOOTING.md`.
-2. Run `npm run doctor`.
-3. If the doctor reports missing setup, run `npm run install:local -- --yes`.
-4. Run `npm run doctor` again.
+2. Run `fakeble doctor` if `fakeble` is already installed; otherwise run `./bin/fakeble doctor`.
+3. If the doctor reports missing setup, run `./bin/fakeble install --yes`.
+4. Run `fakeble doctor` again.
 5. Stop at any Claude, Codex, browser, passkey, OAuth, or MFA prompt. Tell the human exactly what to complete.
 
-Do not claim setup is complete until `npm run doctor` passes or you have clearly listed the remaining blocker.
+Do not claim setup is complete until `fakeble doctor` passes or you have clearly listed the remaining blocker.
+
+## Panel Supervision Contract
+
+If you start a Fakeble panel for the human, do not walk away after launch. You own the run until final synthesis, final review, or a real human-owned blocker.
+
+- Check the host pane about every 30-60 seconds while guests are working.
+- Verify each guest actually received the prompt and produced a response.
+- If Codex shows `[Pasted Content ...]` without running, send `Enter` to that pane and keep watching.
+- When all guests have responded, prompt the host to continue to cross-review, synthesis, or verification.
+- If one guest is stale and another is complete, tell the host what is stale and ask it to proceed, dismiss, or re-prompt.
+- Give the human periodic status updates for long runs.
+
+Useful inspection commands:
+
+```bash
+tmux list-sessions | rg '^salon-'
+tmux list-panes -t SESSION -F '#{pane_id} #{pane_title} #{pane_current_command}'
+tmux capture-pane -pt SESSION:0.0 -S -80
+tmux send-keys -t PANE Enter
+```
 
 ## Boundaries
 
@@ -27,7 +47,7 @@ Do not claim setup is complete until `npm run doctor` passes or you have clearly
 The intended install command is:
 
 ```bash
-npm run install:local -- --yes
+./bin/fakeble install --yes
 ```
 
 The intended launch command is:
@@ -56,5 +76,4 @@ A successful setup should have:
 - `~/.local/bin/fakeble`
 - `~/.pi/agent/prompts/fakeble.md`
 
-Use `npm run doctor` as the source of truth.
-
+Use `fakeble doctor` as the source of truth.

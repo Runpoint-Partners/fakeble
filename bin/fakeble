@@ -16,6 +16,53 @@ if [[ -z "${TERM:-}" || "${TERM:-}" == "dumb" ]]; then
   export TERM=xterm-256color
 fi
 
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -L "$SOURCE" ]]; do
+  SOURCE_DIR="$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ "$SOURCE" != /* ]] && SOURCE="$SOURCE_DIR/$SOURCE"
+done
+
+SCRIPT_DIR="$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)"
+REPO_ROOT="$(cd -P -- "$SCRIPT_DIR/.." && pwd)"
+
+usage() {
+  cat <<'EOF'
+Fakeble: a local subscription-backed approximation of a Fable/Fusion panel.
+
+Usage:
+  fakeble [project-dir]          Launch a panel in a project directory
+  fakeble doctor                 Check local setup
+  fakeble install [--yes]        Install or repair local setup
+  fakeble guide                  Print usage guidance
+  fakeble help                   Show this help
+
+Examples:
+  fakeble .
+  fakeble doctor
+  fakeble install --yes
+EOF
+}
+
+case "${1:-}" in
+  help|-h|--help)
+    usage
+    exit 0
+    ;;
+  doctor|check)
+    shift
+    exec node "$REPO_ROOT/scripts/doctor.mjs" "$@"
+    ;;
+  install|repair|setup)
+    shift
+    exec node "$REPO_ROOT/scripts/install.mjs" "$@"
+    ;;
+  guide)
+    cat "$REPO_ROOT/docs/USAGE.md"
+    exit 0
+    ;;
+esac
+
 FAKEBLE_HOME="${FAKEBLE_HOME:-$HOME/.local/share/fakeble}"
 SALON_DIR="${FAKEBLE_SALON_DIR:-$FAKEBLE_HOME/salon}"
 SALON_BIN="$SALON_DIR/bin/salon"
@@ -26,9 +73,8 @@ fi
 
 if [[ ! -x "$SALON_BIN" ]]; then
   echo "fakeble: Salon is not installed at $SALON_BIN" >&2
-  echo "fakeble: run 'npm run install:local -- --yes' from the Fakeble repo." >&2
+  echo "fakeble: run './bin/fakeble install --yes' from the Fakeble repo." >&2
   exit 127
 fi
 
 exec "$SALON_BIN" "$@"
-

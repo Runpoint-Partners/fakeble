@@ -18,8 +18,8 @@ For a new machine:
 ```bash
 git clone https://github.com/Runpoint-Partners/fakeble.git
 cd fakeble
-npm run install:local -- --yes
-npm run doctor
+./bin/fakeble install --yes
+fakeble doctor
 ```
 
 Then launch a panel from the repo you want inspected:
@@ -44,11 +44,12 @@ Read AGENTS.md or CLAUDE.md, run the Fakeble doctor, install what is missing, st
 
 The assistant should:
 
-1. Run `npm run doctor`.
-2. If setup is incomplete, run `npm run install:local -- --yes`.
+1. Run `fakeble doctor`.
+2. If setup is incomplete, run `fakeble install --yes`.
 3. Stop and ask the human to finish Claude/Codex subscription login if required.
-4. Run `npm run doctor` again.
+4. Run `fakeble doctor` again.
 5. Start with `fakeble .` in the target repo.
+6. If it starts a panel, keep monitoring it until final synthesis or a real human-owned blocker.
 
 ## Why This Exists
 
@@ -60,6 +61,18 @@ The useful pattern is a small panel:
 - an explicit cross-review step before synthesis
 
 The fragile part is that the current stack is glued together through CLIs and tmux. Fakeble packages the glue, the patches, and the operating instructions so the setup is repeatable.
+
+## No-Babysitting Contract
+
+Fakeble reduces the stuck-pane problem, but it is still terminal automation. If an assistant launches a Fakeble panel for a human, the assistant should supervise it:
+
+- capture the host pane every 30-60 seconds while work is active
+- confirm each guest receives the prompt and actually answers
+- nudge a stuck Codex pane with `Enter` if it shows `[Pasted Content ...]`
+- ask the host to continue, cross-review, or synthesize when all guests have answered
+- report only when the panel reaches synthesis, final review, or a real auth/trust/MFA blocker
+
+That supervision loop is the best current substitute for first-party Fable reliability.
 
 ## What Fakeble Changes
 
@@ -78,13 +91,13 @@ The `fakeble` wrapper also unsets `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` befor
 Run health checks:
 
 ```bash
-npm run doctor
+fakeble doctor
 ```
 
 Install or repair local setup:
 
 ```bash
-npm run install:local -- --yes
+fakeble install --yes
 ```
 
 Launch in the current repo:
@@ -121,4 +134,3 @@ fakeble .
 - Panels use more quota than a single-agent turn.
 - tmux/TUI automation is inherently more fragile than a first-party API.
 - Letting multiple agents edit the same dirty worktree is risky. Use review-only prompts, branches, or worktrees for anything serious.
-

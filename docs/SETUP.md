@@ -21,7 +21,7 @@ The installer can install the npm-based CLIs and Pi extensions. It cannot finish
 ```bash
 git clone https://github.com/Runpoint-Partners/fakeble.git
 cd fakeble
-npm run install:local -- --yes
+./bin/fakeble install --yes
 ```
 
 By default this creates:
@@ -35,7 +35,7 @@ It also installs the Pi extension packages needed for Claude and Codex guest pan
 ## Verify
 
 ```bash
-npm run doctor
+fakeble doctor
 ```
 
 If the doctor fails because Claude or Codex is not logged in, run the failing CLI directly:
@@ -49,13 +49,13 @@ pi --list-models openai-codex
 Complete the login flow in the browser or terminal, then rerun:
 
 ```bash
-npm run doctor
+fakeble doctor
 ```
 
 ## Custom Install Location
 
 ```bash
-npm run install:local -- --yes --home="$HOME/.fakeble"
+./bin/fakeble install --yes --home="$HOME/.fakeble"
 ```
 
 Or set:
@@ -65,4 +65,3 @@ export FAKEBLE_HOME="$HOME/.fakeble"
 ```
 
 If you set a custom home, keep the same environment variable when running `fakeble`.
-

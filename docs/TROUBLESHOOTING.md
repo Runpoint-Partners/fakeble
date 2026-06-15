@@ -3,7 +3,7 @@
 ## Start Here
 
 ```bash
-npm run doctor
+fakeble doctor
 ```
 
 The doctor checks the command line tools, Pi packages, Salon patch state, hooks, and prompt template.
@@ -29,13 +29,13 @@ You can also run:
 Run:
 
 ```bash
-npm run doctor
+fakeble doctor
 ```
 
 If the Salon submit key patch is missing, repair:
 
 ```bash
-npm run install:local -- --yes
+fakeble install --yes
 ```
 
 Fakeble patches Salon to submit Codex prompts with `Enter` instead of `C-m`.
@@ -54,7 +54,7 @@ Run:
 pi --list-models openai-codex
 ```
 
-If it asks you to log in, complete the login flow. Then rerun `npm run doctor`.
+If it asks you to log in, complete the login flow. Then rerun `fakeble doctor`.
 
 ## Claude Or Codex Asks For Trust Or Login
 
@@ -62,14 +62,14 @@ That is normal on first use in a new folder or new machine.
 
 - Complete browser/passkey/MFA prompts yourself.
 - If Codex asks whether to trust a directory, approve only if you trust that repo.
-- Rerun `npm run doctor` after login.
+- Rerun `fakeble doctor` after login.
 
 ## Salon Exits Immediately
 
 Check:
 
 ```bash
-npm run doctor
+fakeble doctor
 tmux -V
 fakeble .
 ```
@@ -84,6 +84,24 @@ Common causes:
 
 The `fakeble` wrapper sets a sane terminal type and points Salon at the real `pi` command where possible.
 
+## Host Is Waiting Forever
+
+First inspect the session:
+
+```bash
+tmux list-sessions | rg '^salon-'
+tmux list-panes -t SESSION -F '#{pane_id} #{pane_title} #{pane_current_command}'
+tmux capture-pane -pt SESSION:0.0 -S -80
+```
+
+If a guest pane is stuck on pasted content, send `Enter`:
+
+```bash
+tmux send-keys -t PANE Enter
+```
+
+If one guest has answered and another has clearly gone stale, tell the host what happened and ask it to re-prompt, dismiss the stale guest, or synthesize with the available evidence.
+
 ## Existing Codex Notifications Stop Working
 
 Fakeble patches Salon setup to install a notify chain instead of discarding an existing `notify = [...]` setting in `~/.codex/config.toml`.
@@ -91,9 +109,8 @@ Fakeble patches Salon setup to install a notify chain instead of discarding an e
 Run:
 
 ```bash
-npm run install:local -- --yes
-npm run doctor
+fakeble install --yes
+fakeble doctor
 ```
 
 If you had a complex multi-line TOML notify setting, inspect `~/.codex/config.toml` and wire it manually after the Fakeble chain.
-

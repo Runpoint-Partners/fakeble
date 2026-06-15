@@ -13,6 +13,18 @@ Or pass the project path:
 fakeble /path/to/project
 ```
 
+Check setup at any time:
+
+```bash
+fakeble doctor
+```
+
+Repair setup:
+
+```bash
+fakeble install --yes
+```
+
 ## Prompt Template
 
 Inside the Pi host pane:
@@ -90,3 +102,16 @@ Do not edit files. Inspect independently, cross-review, then return findings and
 
 If you want agents to edit, use a branch or worktree and keep the scope narrow.
 
+## When An Assistant Runs It For You
+
+If you ask Codex or Claude to launch Fakeble, it should stay with the panel until it reaches final synthesis, final review, or a real auth/trust/MFA blocker.
+
+A good assistant should:
+
+- watch the host pane every 30-60 seconds
+- confirm each guest received the task and answered
+- nudge a Codex pane stuck on `[Pasted Content ...]` by sending `Enter`
+- move the host from independent reads to cross-review to synthesis when guests are done
+- keep you updated during long runs
+
+That is part of the Fakeble workflow, not optional ceremony.

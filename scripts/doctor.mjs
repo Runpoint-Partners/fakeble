@@ -87,6 +87,7 @@ function checkSalonPatch() {
 
   const checks = [
     ["src/tmux-backend.ts", "return \"Enter\";", "Codex submit key patch"],
+    ["src/tmux-backend.ts", "submitDelayMsForGuestMessage", "Codex multiline submit delay patch"],
     ["src/tmux-backend.ts", "sleepMs(150 * (attempt + 1))", "tmux respawn retry patch"],
     ["src/main.ts", "function resolvePiBin()", "host Pi binary resolution patch"],
     ["src/extension.ts", "SALON_CODEX_MODEL", "Codex model override patch"],
@@ -181,7 +182,8 @@ function checkCodexNotifyHook() {
   }
 
   const content = readFileSync(configPath, "utf8");
-  if (content.includes(join(salonDir, "hooks", "codex-notify-chain.sh"))) {
+  const normalizedContent = content.replace(/\\+\//g, "/");
+  if (normalizedContent.includes(join(salonDir, "hooks", "codex-notify-chain.sh"))) {
     pass("codex notify hook", "Fakeble chain is configured");
   } else if (content.includes("agent-response.sh")) {
     warn("codex notify hook", "Salon hook is configured directly; reinstall Fakeble to preserve other notify hooks");

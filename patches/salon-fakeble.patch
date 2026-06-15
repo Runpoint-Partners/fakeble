@@ -52,7 +52,7 @@ index 4b813fe..9e67dbc 100644
  const hostCommand = joinShellArgs([
  	piBin,
 diff --git a/src/setup.ts b/src/setup.ts
-index 216a324..06b59bb 100644
+index 216a324..28e8ef7 100644
 --- a/src/setup.ts
 +++ b/src/setup.ts
 @@ -5,11 +5,12 @@
@@ -157,19 +157,24 @@ index 216a324..06b59bb 100644
  	console.log("salon: Codex CLI notify hook installed");
  })();
 diff --git a/src/tmux-backend.ts b/src/tmux-backend.ts
-index f57cc18..8d67771 100644
+index f57cc18..6759d98 100644
 --- a/src/tmux-backend.ts
 +++ b/src/tmux-backend.ts
-@@ -57,7 +57,7 @@ function nonInteractiveBashCommand(script: string): string {
+@@ -57,7 +57,12 @@ function nonInteractiveBashCommand(script: string): string {
  }
  
  function submitKeyForGuestType(type: "claude" | "codex"): string {
 -	return type === "codex" ? "C-m" : "Enter";
 +	return "Enter";
++}
++
++function submitDelayMsForGuestMessage(type: "claude" | "codex", text: string): number {
++	if (type === "codex" && text.includes("\n")) return 1000;
++	return 200;
  }
  
  function terminateCommandForGuestType(type: "claude" | "codex"): string {
-@@ -89,6 +89,10 @@ function runTmux(args: string[], mode: "required" | "tolerant"): string {
+@@ -89,15 +94,20 @@ function runTmux(args: string[], mode: "required" | "tolerant"): string {
  	}
  }
  
@@ -180,7 +185,58 @@ index f57cc18..8d67771 100644
  export class TmuxBackend implements GuestRuntime {
  	private readonly tmuxSession: string;
  
-@@ -447,7 +451,25 @@ export class TmuxLauncher implements SalonLauncher {
+ 	/** Per-pane async send queue: TUI apps need time to process pasted text before the submit key. */
+-	private readonly sendQueues = new Map<string, Array<{ text: string; submitKey: string }>>();
++	private readonly sendQueues = new Map<string, Array<{ text: string; submitKey: string; submitDelayMs: number }>>();
+ 	private readonly sendActive = new Set<string>();
+ 
+ 	/** Maps runtimeId → submit key so callers don't need to know transport details. */
+ 	private readonly submitKeys = new Map<string, string>();
++	private readonly guestTypes = new Map<string, "claude" | "codex">();
+ 
+ 	constructor(tmuxSession: string) {
+ 		this.tmuxSession = tmuxSession;
+@@ -119,6 +129,7 @@ export class TmuxBackend implements GuestRuntime {
+ 
+ 		const submitKey = submitKeyForGuestType(options.guestType);
+ 		this.submitKeys.set(runtimeId, submitKey);
++		this.guestTypes.set(runtimeId, options.guestType);
+ 
+ 		return runtimeId;
+ 	}
+@@ -126,7 +137,9 @@ export class TmuxBackend implements GuestRuntime {
+ 	send(runtimeId: string, text: string): void {
+ 		const submitKey = this.submitKeys.get(runtimeId);
+ 		if (!submitKey) throw new Error(`No submit key registered for runtime '${runtimeId}'. Was spawn() called?`);
+-		this.sendRaw(runtimeId, text, submitKey);
++		const guestType = this.guestTypes.get(runtimeId);
++		if (!guestType) throw new Error(`No guest type registered for runtime '${runtimeId}'. Was spawn() called?`);
++		this.sendRaw(runtimeId, text, submitKey, submitDelayMsForGuestMessage(guestType, text));
+ 	}
+ 
+ 	interrupt(runtimeId: string): void {
+@@ -263,9 +276,9 @@ export class TmuxBackend implements GuestRuntime {
+ 		return newPaneId;
+ 	}
+ 
+-	private sendRaw(paneId: string, text: string, submitKey: string): void {
++	private sendRaw(paneId: string, text: string, submitKey: string, submitDelayMs: number): void {
+ 		const queue = this.sendQueues.get(paneId) || [];
+-		queue.push({ text, submitKey });
++		queue.push({ text, submitKey, submitDelayMs });
+ 		this.sendQueues.set(paneId, queue);
+ 		this.drainSendQueue(paneId);
+ 	}
+@@ -306,7 +319,7 @@ export class TmuxBackend implements GuestRuntime {
+ 				this.sendActive.delete(paneId);
+ 			}
+ 			this.drainSendQueue(paneId);
+-		}, 200);
++		}, item.submitDelayMs);
+ 	}
+ 
+ 	/** Exposed for testing. */
+@@ -447,7 +460,25 @@ export class TmuxLauncher implements SalonLauncher {
  			args.push("-c", this.hostWorkDir);
  		}
  		args.push(launchCommand);
@@ -207,3 +263,37 @@ index f57cc18..8d67771 100644
  	}
  
  	private tmuxCommand(args: string[]): string {
+diff --git a/test/e2e.ts b/test/e2e.ts
+index eadaca5..4f03edd 100644
+--- a/test/e2e.ts
++++ b/test/e2e.ts
+@@ -397,6 +397,29 @@ console.log("\n== 9b. Multiline send via TmuxBackend.send() ==");
+ 	assert("Multiline send: third line present", output.includes("line three"));
+ 
+ 	tmux(`kill-session -t "${TMUX_SESSION}"`);
++
++	tmux(`new-session -d -s "${TMUX_SESSION}" -x 100 -y 30`);
++	tmux(`set-environment -t "${TMUX_SESSION}" SALON_NODE_BIN "/usr/bin"`);
++
++	const codexBackend = new TmuxBackend(TMUX_SESSION);
++	const codexRuntimeId = codexBackend.spawn({
++		name: "multiline-codex-test",
++		guestType: "codex",
++		workDir: "/tmp",
++		command: "cat",
++		salonDir: SALON_DIR,
++	});
++	await sleep(1000);
++
++	codexBackend.send(codexRuntimeId, "[host]: codex line one\ncodex line two\ncodex line three");
++	await sleep(1600);
++
++	const codexOutput = tmux(`capture-pane -t "${codexRuntimeId}" -p`);
++	assert("Codex multiline send: first line present", codexOutput.includes("codex line one"));
++	assert("Codex multiline send: second line present", codexOutput.includes("codex line two"));
++	assert("Codex multiline send: third line present", codexOutput.includes("codex line three"));
++
++	tmux(`kill-session -t "${TMUX_SESSION}"`);
+ }
+ 
+ console.log("\n== 10. Guest termination uses correct exit commands ==");
